@@ -11,11 +11,17 @@ Class {
 
 { #category : 'catalogs' }
 AcUnitReference class >> catalogs [
-	"These keys persist across image sessions. Ask each provider for its current units."
-	^ Dictionary new
-		at: #us put: USCustomaryUnits;
-		at: #si put: InternationalSystemOfUnits;
-		yourself
+	"Each class-side <unitCatalog: #key> method answers a provider.
+	The key persists across sessions. Providers implement units for resolution."
+	| catalogs |
+	catalogs := Dictionary new.
+	(Pragma allNamed: #unitCatalog: in: self class) do: [ :declaration |
+		| key |
+		key := declaration arguments first.
+		(catalogs includesKey: key) ifTrue: [
+			self error: 'Duplicate unit catalog key: ', key ].
+		catalogs at: key put: (self perform: declaration methodSelector) ].
+	^ catalogs
 ]
 
 { #category : 'examples' }
@@ -48,6 +54,12 @@ AcUnitReference class >> in: aCatalogName named: aUnitName [
 	^ self new initializeIn: aCatalogName named: aUnitName
 ]
 
+{ #category : 'catalogs' }
+AcUnitReference class >> internationalSystemCatalog [
+	<unitCatalog: #si>
+	^ InternationalSystemOfUnits
+]
+
 { #category : 'lookup' }
 AcUnitReference class >> of: aUnit [
 	^ self of: aUnit ifAbsent: [ self error: 'This unit has no catalog name' ]
@@ -61,6 +73,12 @@ AcUnitReference class >> of: aUnit ifAbsent: aBlock [
 			result ifNotNil: [ self error: 'More than one catalog name for this unit' ].
 			result := self in: catalog named: aString ] ].
 	^ result ifNil: aBlock
+]
+
+{ #category : 'catalogs' }
+AcUnitReference class >> usCustomaryCatalog [
+	<unitCatalog: #us>
+	^ USCustomaryUnits
 ]
 
 { #category : 'comparing' }
